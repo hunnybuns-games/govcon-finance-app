@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+
+@theme {
+	--color-accent: #2337ff;
+	--color-accent-dark: #000d8a;
+}
+
+body {
+	font-family:
+		system-ui,
+		-apple-system,
+		'Segoe UI',
+		Roboto,
+		sans-serif;
+}
