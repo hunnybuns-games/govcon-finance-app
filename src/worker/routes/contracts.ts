@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { generateId } from '../lib/auth';
+import { requireManager } from '../lib/authz';
 import { toCents, toDollars } from '../lib/money';
 import type { AppEnv } from '../types';
 
@@ -64,7 +65,7 @@ app.get('/:id', async (c) => {
 	return c.json(serialize(row));
 });
 
-app.post('/', async (c) => {
+app.post('/', requireManager, async (c) => {
 	const parsed = contractSchema.safeParse(await c.req.json().catch(() => null));
 	if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400);
 	const d = parsed.data;
@@ -93,7 +94,7 @@ app.post('/', async (c) => {
 	return c.json(serialize(row!), 201);
 });
 
-app.patch('/:id', async (c) => {
+app.patch('/:id', requireManager, async (c) => {
 	const existing = await c.env.DB.prepare('SELECT * FROM contracts WHERE id = ?').bind(c.req.param('id')).first<ContractRow>();
 	if (!existing) return c.json({ error: 'Not found' }, 404);
 
@@ -126,7 +127,7 @@ app.patch('/:id', async (c) => {
 	return c.json(serialize(row!));
 });
 
-app.delete('/:id', async (c) => {
+app.delete('/:id', requireManager, async (c) => {
 	await c.env.DB.prepare('DELETE FROM contracts WHERE id = ?').bind(c.req.param('id')).run();
 	return c.json({ ok: true });
 });

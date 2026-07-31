@@ -16,5 +16,15 @@
       // and paste the returned database_id here before deploying.
       "database_id": "REPLACE_WITH_D1_DATABASE_ID"
     }
-  ]
+  ],
+  // Hourly check for employees who haven't logged hours yet today (see src/worker/lib/reminders.ts).
+  "triggers": {
+    "crons": ["0 * * * *"]
+  },
+  "vars": {
+    // Dev-only VAPID keypair, safe to keep in source (see README "Push notifications").
+    // Production should generate its own pair and set VAPID_PRIVATE_KEY_JWK as a `wrangler secret`.
+    "VAPID_PUBLIC_KEY": "BLPYdg2ZugjnHT_wj0_QCwol3lUNuaxAJBntg4vAjrBDw2kF7dY_uT_HQeHQpiS-_VpGVzF533QePBvURZx1nek",
+    "VAPID_SUBJECT": "mailto:admin@govconbuilders.com"
+  }
 }

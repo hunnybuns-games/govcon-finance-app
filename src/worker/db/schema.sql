@@ -7,6 +7,12 @@ CREATE TABLE IF NOT EXISTS users (
 	password_hash TEXT NOT NULL,
 	name TEXT NOT NULL,
 	role TEXT NOT NULL DEFAULT 'admin' CHECK (role IN ('admin', 'manager', 'employee')),
+	-- Daily-hours reminder preferences. reminder_hour_utc is computed client-side from the
+	-- employee's local time picker, so it self-adjusts to whatever timezone they were in when
+	-- they set it (does not auto-follow later DST shifts — acceptable for a v1 reminder).
+	reminder_enabled INTEGER NOT NULL DEFAULT 0,
+	reminder_hour_utc INTEGER,
+	last_reminder_sent_date TEXT,
 	created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -45,6 +51,10 @@ CREATE TABLE IF NOT EXISTS employees (
 	annual_salary_cents INTEGER,
 	hourly_rate_cents INTEGER,
 	standard_hours_per_week REAL NOT NULL DEFAULT 40,
+	-- How often this employee submits a timesheet. Lives on the employee (payroll-level),
+	-- not the contract, since one person can split a single period's hours across several
+	-- contracts — the period has to be a property of the person, not any one contract.
+	pay_period TEXT NOT NULL DEFAULT 'weekly' CHECK (pay_period IN ('weekly', 'biweekly')),
 	status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
 	hire_date TEXT,
 	created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -54,13 +64,16 @@ CREATE TABLE IF NOT EXISTS employees (
 CREATE TABLE IF NOT EXISTS timesheets (
 	id TEXT PRIMARY KEY,
 	employee_id TEXT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
-	week_start_date TEXT NOT NULL,
+	period_start_date TEXT NOT NULL,
+	-- Snapshot of the employee's pay_period length (7 or 14) at creation time, so a later change
+	-- to the employee's cadence doesn't retroactively reshape an existing timesheet's date grid.
+	period_days INTEGER NOT NULL DEFAULT 7 CHECK (period_days IN (7, 14)),
 	status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'submitted', 'approved', 'rejected')),
 	submitted_at TEXT,
 	approved_at TEXT,
 	approved_by TEXT REFERENCES users(id) ON DELETE SET NULL,
 	created_at TEXT NOT NULL DEFAULT (datetime('now')),
-	UNIQUE (employee_id, week_start_date)
+	UNIQUE (employee_id, period_start_date)
 );
 CREATE INDEX IF NOT EXISTS idx_timesheets_employee ON timesheets(employee_id);
 
@@ -142,3 +155,13 @@ CREATE TABLE IF NOT EXISTS invoice_line_items (
 	amount_cents INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_line_items_invoice ON invoice_line_items(invoice_id);
+
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+	id TEXT PRIMARY KEY,
+	user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	endpoint TEXT NOT NULL UNIQUE,
+	p256dh TEXT NOT NULL,
+	auth TEXT NOT NULL,
+	created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(user_id);

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button, Card, EmptyState, Field, formatMoney, Input, Modal, Select } from '../components/ui';
 import { api, ApiError } from '../lib/api';
+import { useAuth } from '../lib/auth-context';
 import type { Employee } from '../lib/types';
 
 type FormState = {
@@ -12,6 +13,7 @@ type FormState = {
 	annualSalary: string;
 	hourlyRate: string;
 	standardHoursPerWeek: string;
+	payPeriod: Employee['payPeriod'];
 	status: Employee['status'];
 	hireDate: string;
 };
@@ -25,11 +27,18 @@ const emptyForm: FormState = {
 	annualSalary: '',
 	hourlyRate: '',
 	standardHoursPerWeek: '40',
+	payPeriod: 'weekly',
 	status: 'active',
 	hireDate: '',
 };
 
+type LoginFormState = { email: string; password: string; role: 'manager' | 'employee' };
+const emptyLoginForm: LoginFormState = { email: '', password: '', role: 'employee' };
+
 export function Employees() {
+	const { user } = useAuth();
+	const isAdmin = user?.role === 'admin';
+
 	const [employees, setEmployees] = useState<Employee[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [editing, setEditing] = useState<Employee | null>(null);
@@ -37,6 +46,11 @@ export function Employees() {
 	const [form, setForm] = useState<FormState>(emptyForm);
 	const [error, setError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
+
+	const [loginTarget, setLoginTarget] = useState<Employee | null>(null);
+	const [loginForm, setLoginForm] = useState<LoginFormState>(emptyLoginForm);
+	const [loginError, setLoginError] = useState<string | null>(null);
+	const [loginSaving, setLoginSaving] = useState(false);
 
 	function load() {
 		setLoading(true);
@@ -66,6 +80,7 @@ export function Employees() {
 			annualSalary: employee.annualSalary != null ? String(employee.annualSalary) : '',
 			hourlyRate: employee.hourlyRate != null ? String(employee.hourlyRate) : '',
 			standardHoursPerWeek: String(employee.standardHoursPerWeek),
+			payPeriod: employee.payPeriod,
 			status: employee.status,
 			hireDate: employee.hireDate ?? '',
 		});
@@ -86,6 +101,7 @@ export function Employees() {
 			annualSalary: form.payType === 'salary' && form.annualSalary ? Number(form.annualSalary) : null,
 			hourlyRate: form.payType === 'hourly' && form.hourlyRate ? Number(form.hourlyRate) : null,
 			standardHoursPerWeek: Number(form.standardHoursPerWeek) || 40,
+			payPeriod: form.payPeriod,
 			status: form.status,
 			hireDate: form.hireDate || null,
 		};
@@ -110,6 +126,28 @@ export function Employees() {
 		load();
 	}
 
+	function openLoginModal(employee: Employee) {
+		setLoginTarget(employee);
+		setLoginForm({ ...emptyLoginForm, email: employee.email ?? '' });
+		setLoginError(null);
+	}
+
+	async function handleCreateLogin(e: FormEvent) {
+		e.preventDefault();
+		if (!loginTarget) return;
+		setLoginSaving(true);
+		setLoginError(null);
+		try {
+			await api.post(`/employees/${loginTarget.id}/create-login`, loginForm);
+			setLoginTarget(null);
+			load();
+		} catch (err) {
+			setLoginError(err instanceof ApiError ? err.message : 'Failed to create login');
+		} finally {
+			setLoginSaving(false);
+		}
+	}
+
 	return (
 		<div className="space-y-6">
 			<div className="flex items-center justify-between">
@@ -130,6 +168,8 @@ export function Employees() {
 								<th className="px-5 py-3 font-medium">Title</th>
 								<th className="px-5 py-3 font-medium">Labor category</th>
 								<th className="px-5 py-3 font-medium">Pay</th>
+								<th className="px-5 py-3 font-medium">Cadence</th>
+								<th className="px-5 py-3 font-medium">Login</th>
 								<th className="px-5 py-3 font-medium">Status</th>
 								<th className="px-5 py-3" />
 							</tr>
@@ -151,6 +191,18 @@ export function Employees() {
 											: employee.hourlyRate != null
 												? `${formatMoney(employee.hourlyRate)}/hr`
 												: '—'}
+									</td>
+									<td className="px-5 py-3 text-gray-600 capitalize">{employee.payPeriod}</td>
+									<td className="px-5 py-3">
+										{employee.userId ? (
+											<span className="text-xs font-medium text-green-700">Active</span>
+										) : isAdmin ? (
+											<button onClick={() => openLoginModal(employee)} className="text-xs font-medium text-accent">
+												Set up login
+											</button>
+										) : (
+											<span className="text-xs text-gray-400">None</span>
+										)}
 									</td>
 									<td className="px-5 py-3">
 										<Badge status={employee.status} />
@@ -208,16 +260,24 @@ export function Employees() {
 							<Field label="Standard hours/week">
 								<Input type="number" min="1" max="80" value={form.standardHoursPerWeek} onChange={(e) => setForm({ ...form, standardHoursPerWeek: e.target.value })} />
 							</Field>
+							<Field label="Timesheet cadence">
+								<Select value={form.payPeriod} onChange={(e) => setForm({ ...form, payPeriod: e.target.value as Employee['payPeriod'] })}>
+									<option value="weekly">Weekly</option>
+									<option value="biweekly">Biweekly</option>
+								</Select>
+							</Field>
+						</div>
+						<div className="grid grid-cols-2 gap-3">
 							<Field label="Status">
 								<Select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Employee['status'] })}>
 									<option value="active">Active</option>
 									<option value="inactive">Inactive</option>
 								</Select>
 							</Field>
+							<Field label="Hire date">
+								<Input type="date" value={form.hireDate} onChange={(e) => setForm({ ...form, hireDate: e.target.value })} />
+							</Field>
 						</div>
-						<Field label="Hire date">
-							<Input type="date" value={form.hireDate} onChange={(e) => setForm({ ...form, hireDate: e.target.value })} />
-						</Field>
 						{error && <p className="text-sm text-red-600">{error}</p>}
 						<div className="flex justify-end gap-2 pt-2">
 							<Button type="button" variant="secondary" onClick={() => setShowModal(false)}>
@@ -225,6 +285,44 @@ export function Employees() {
 							</Button>
 							<Button type="submit" disabled={saving}>
 								{saving ? 'Saving…' : 'Save'}
+							</Button>
+						</div>
+					</form>
+				</Modal>
+			)}
+
+			{loginTarget && (
+				<Modal title={`Set up login for ${loginTarget.name}`} onClose={() => setLoginTarget(null)}>
+					<form onSubmit={handleCreateLogin} className="space-y-4">
+						<p className="text-xs text-gray-500">
+							Creates an account they can sign in with directly. There's no email delivery yet, so share the password with them
+							yourself.
+						</p>
+						<Field label="Email">
+							<Input type="email" value={loginForm.email} onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })} required />
+						</Field>
+						<Field label="Temporary password">
+							<Input
+								type="text"
+								minLength={8}
+								value={loginForm.password}
+								onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+								required
+							/>
+						</Field>
+						<Field label="Role">
+							<Select value={loginForm.role} onChange={(e) => setLoginForm({ ...loginForm, role: e.target.value as LoginFormState['role'] })}>
+								<option value="employee">Employee — logs own hours only</option>
+								<option value="manager">Manager — can also approve timesheets</option>
+							</Select>
+						</Field>
+						{loginError && <p className="text-sm text-red-600">{loginError}</p>}
+						<div className="flex justify-end gap-2 pt-2">
+							<Button type="button" variant="secondary" onClick={() => setLoginTarget(null)}>
+								Cancel
+							</Button>
+							<Button type="submit" disabled={loginSaving}>
+								{loginSaving ? 'Creating…' : 'Create login'}
 							</Button>
 						</div>
 					</form>

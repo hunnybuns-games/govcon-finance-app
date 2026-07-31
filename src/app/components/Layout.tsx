@@ -1,7 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../lib/auth-context';
 
-const navItems = [
+const managerNavItems = [
 	{ to: '/', label: 'Dashboard', end: true },
 	{ to: '/contracts', label: 'Contracts' },
 	{ to: '/employees', label: 'Employees' },
@@ -11,8 +11,14 @@ const navItems = [
 	{ to: '/settings', label: 'Settings' },
 ];
 
+const employeeNavItems = [
+	{ to: '/timesheets', label: 'Timesheets', end: true },
+	{ to: '/settings', label: 'Settings' },
+];
+
 export function Layout() {
 	const { user, logout } = useAuth();
+	const navItems = user?.role === 'employee' ? employeeNavItems : managerNavItems;
 
 	return (
 		<div className="flex min-h-screen bg-gray-50">
