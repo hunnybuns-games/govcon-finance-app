@@ -69,11 +69,18 @@ async function main() {
 
 	const flag = args.remote ? '--remote' : '--local';
 	console.log(`\nRunning against ${args.remote ? 'REMOTE (real Cloudflare)' : 'local'} D1...\n`);
+	// shell: true is required on Windows -- without it, spawning "npx" (really npx.cmd) fails to
+	// resolve and spawnSync just sets result.error instead of throwing, which we used to ignore.
 	const result = spawnSync('npx', ['wrangler', 'd1', 'execute', 'govcon-finance-db', flag, '--file', file], {
 		stdio: 'inherit',
+		shell: true,
 	});
 	rmSync(dir, { recursive: true, force: true });
 
+	if (result.error) {
+		console.error('\nFailed to run wrangler:', result.error.message);
+		process.exit(1);
+	}
 	if (result.status !== 0) process.exit(result.status ?? 1);
 	console.log(`\nDone. Log in with ${args.email} / the password you entered.`);
 }
