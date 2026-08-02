@@ -15,7 +15,9 @@
     "db:migrate:local": "wrangler d1 execute govcon-finance-db --local --file=./src/worker/db/schema.sql",
     "db:migrate:remote": "wrangler d1 execute govcon-finance-db --remote --file=./src/worker/db/schema.sql",
     "db:seed:local": "wrangler d1 execute govcon-finance-db --local --file=./src/worker/db/seed.sql",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.worker.json --noEmit",
+    "create-admin": "node scripts/create-admin.mjs",
+    "generate-vapid-keys": "node scripts/generate-vapid-keys.mjs"
   },
   "dependencies": {
     "hono": "^4.12.0",
