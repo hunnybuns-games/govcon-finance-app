@@ -42,4 +42,10 @@ export function useAuth(): AuthState {
 	return ctx;
 }
 
+/** Matches the server-side MANAGER_ROLES check -- keep in sync with src/worker/lib/authz.ts. */
+export function useIsManager(): boolean {
+	const { user } = useAuth();
+	return user?.role === 'admin' || user?.role === 'manager';
+}
+
 export { ApiError };

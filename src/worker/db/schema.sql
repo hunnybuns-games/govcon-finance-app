@@ -63,7 +63,9 @@ CREATE TABLE IF NOT EXISTS employees (
 
 CREATE TABLE IF NOT EXISTS timesheets (
 	id TEXT PRIMARY KEY,
-	employee_id TEXT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+	-- RESTRICT, not CASCADE: an employee with any timesheet history can't be deleted (only
+	-- deactivated) so an already-invoiced timekeeping record can never be silently wiped out.
+	employee_id TEXT NOT NULL REFERENCES employees(id) ON DELETE RESTRICT,
 	period_start_date TEXT NOT NULL,
 	-- Snapshot of the employee's pay_period length (7 or 14) at creation time, so a later change
 	-- to the employee's cadence doesn't retroactively reshape an existing timesheet's date grid.

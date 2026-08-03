@@ -1,9 +1,11 @@
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button, Card, EmptyState, Field, formatMoney, Input, Modal, Select } from '../components/ui';
 import { api, ApiError } from '../lib/api';
+import { useIsManager } from '../lib/auth-context';
 import type { Contract, Invoice } from '../lib/types';
 
 export function Invoices() {
+	const isManager = useIsManager();
 	const [invoices, setInvoices] = useState<Invoice[]>([]);
 	const [contracts, setContracts] = useState<Contract[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -75,7 +77,7 @@ export function Invoices() {
 		<div className="space-y-6">
 			<div className="flex items-center justify-between">
 				<h1 className="text-2xl font-bold text-gray-900">Invoices</h1>
-				<Button onClick={openCreate}>Generate invoice</Button>
+				{isManager && <Button onClick={openCreate}>Generate invoice</Button>}
 			</div>
 
 			<Card className="p-0">
@@ -113,12 +115,12 @@ export function Invoices() {
 											<Badge status={invoice.status} />
 										</td>
 										<td className="px-5 py-3 text-right whitespace-nowrap">
-											{invoice.status === 'draft' && (
+											{isManager && invoice.status === 'draft' && (
 												<button onClick={() => setStatus(invoice.id, 'sent')} className="text-xs font-medium text-accent">
 													Mark sent
 												</button>
 											)}
-											{invoice.status === 'sent' && (
+											{isManager && invoice.status === 'sent' && (
 												<button onClick={() => setStatus(invoice.id, 'paid')} className="text-xs font-medium text-accent">
 													Mark paid
 												</button>

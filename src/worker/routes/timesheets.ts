@@ -250,6 +250,12 @@ app.delete('/:id/entries/:entryId', async (c) => {
 app.post('/:id/submit', async (c) => {
 	const gate = await requireDraft(c, c.req.param('id'));
 	if ('error' in gate) return gate.error;
+
+	const totalHours = await c.env.DB.prepare('SELECT COALESCE(SUM(hours), 0) as total FROM timesheet_entries WHERE timesheet_id = ?')
+		.bind(c.req.param('id'))
+		.first<{ total: number }>();
+	if ((totalHours?.total ?? 0) <= 0) return c.json({ error: 'Add at least one entry before submitting' }, 400);
+
 	await c.env.DB.prepare(`UPDATE timesheets SET status = 'submitted', submitted_at = datetime('now') WHERE id = ?`)
 		.bind(c.req.param('id'))
 		.run();

@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { generateId, hashPassword } from '../lib/auth';
 import { requireManager } from '../lib/authz';
+import { isForeignKeyConstraintError } from '../lib/db-errors';
 import { toCents, toDollars } from '../lib/money';
 import type { AppEnv } from '../types';
 
@@ -133,7 +134,14 @@ app.patch('/:id', requireManager, async (c) => {
 });
 
 app.delete('/:id', requireManager, async (c) => {
-	await c.env.DB.prepare('DELETE FROM employees WHERE id = ?').bind(c.req.param('id')).run();
+	try {
+		await c.env.DB.prepare('DELETE FROM employees WHERE id = ?').bind(c.req.param('id')).run();
+	} catch (err) {
+		if (isForeignKeyConstraintError(err)) {
+			return c.json({ error: 'This employee has timesheet history and can\'t be deleted. Set their status to inactive instead.' }, 409);
+		}
+		throw err;
+	}
 	return c.json({ ok: true });
 });
 

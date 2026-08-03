@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { generateId } from '../lib/auth';
 import { requireManager } from '../lib/authz';
+import { isForeignKeyConstraintError } from '../lib/db-errors';
 import { toCents, toDollars } from '../lib/money';
 import type { AppEnv } from '../types';
 
@@ -128,7 +129,14 @@ app.patch('/:id', requireManager, async (c) => {
 });
 
 app.delete('/:id', requireManager, async (c) => {
-	await c.env.DB.prepare('DELETE FROM contracts WHERE id = ?').bind(c.req.param('id')).run();
+	try {
+		await c.env.DB.prepare('DELETE FROM contracts WHERE id = ?').bind(c.req.param('id')).run();
+	} catch (err) {
+		if (isForeignKeyConstraintError(err)) {
+			return c.json({ error: 'This contract has timesheets, expenses, or invoices on it and can\'t be deleted. Set its status to closed instead.' }, 409);
+		}
+		throw err;
+	}
 	return c.json({ ok: true });
 });
 

@@ -44,6 +44,11 @@ indirect rate burden, ODC (expense) tracking, and invoice generation from approv
 
 Money is stored in integer cents in D1 to avoid float drift; the API converts to/from dollars at the boundary.
 
+Deleting a contract or employee that already has timesheets, expenses, or invoices against it is blocked (foreign
+key `RESTRICT`, surfaced as a 409 with an explanation) rather than cascading — an already-invoiced timekeeping
+record can never be silently wiped out by deleting the employee or contract it belongs to. Deactivate instead
+(`status: inactive` / `closed`); only genuinely history-free records can be deleted.
+
 ## Roles & permissions
 
 Three roles: `admin`, `manager`, `employee`.

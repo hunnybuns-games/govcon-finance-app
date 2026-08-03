@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button, Card, EmptyState, Field, formatMoney, Input, Modal, Select } from '../components/ui';
 import { api, ApiError } from '../lib/api';
+import { useIsManager } from '../lib/auth-context';
 import type { Contract, Employee, Expense } from '../lib/types';
 
 const CATEGORY_LABELS: Record<Expense['category'], string> = {
@@ -32,6 +33,7 @@ const emptyForm: FormState = {
 };
 
 export function Expenses() {
+	const isManager = useIsManager();
 	const [expenses, setExpenses] = useState<Expense[]>([]);
 	const [contracts, setContracts] = useState<Contract[]>([]);
 	const [employees, setEmployees] = useState<Employee[]>([]);
@@ -101,7 +103,7 @@ export function Expenses() {
 		<div className="space-y-6">
 			<div className="flex items-center justify-between">
 				<h1 className="text-2xl font-bold text-gray-900">Expenses</h1>
-				<Button onClick={openCreate}>New expense</Button>
+				{isManager && <Button onClick={openCreate}>New expense</Button>}
 			</div>
 
 			<Card className="p-0">
@@ -119,7 +121,7 @@ export function Expenses() {
 								<th className="px-5 py-3 font-medium">Description</th>
 								<th className="px-5 py-3 font-medium">Amount</th>
 								<th className="px-5 py-3 font-medium">Status</th>
-								<th className="px-5 py-3" />
+								{isManager && <th className="px-5 py-3" />}
 							</tr>
 						</thead>
 						<tbody>
@@ -133,21 +135,23 @@ export function Expenses() {
 									<td className="px-5 py-3">
 										<Badge status={expense.status} />
 									</td>
-									<td className="px-5 py-3 text-right whitespace-nowrap">
-										{expense.status === 'pending' && (
-											<>
-												<button onClick={() => setStatus(expense.id, 'approved')} className="mr-3 text-xs font-medium text-accent">
-													Approve
-												</button>
-												<button onClick={() => setStatus(expense.id, 'rejected')} className="mr-3 text-xs font-medium text-red-600">
-													Reject
-												</button>
-											</>
-										)}
-										<button onClick={() => handleDelete(expense.id)} className="text-xs font-medium text-gray-500">
-											Delete
-										</button>
-									</td>
+									{isManager && (
+										<td className="px-5 py-3 text-right whitespace-nowrap">
+											{expense.status === 'pending' && (
+												<>
+													<button onClick={() => setStatus(expense.id, 'approved')} className="mr-3 text-xs font-medium text-accent">
+														Approve
+													</button>
+													<button onClick={() => setStatus(expense.id, 'rejected')} className="mr-3 text-xs font-medium text-red-600">
+														Reject
+													</button>
+												</>
+											)}
+											<button onClick={() => handleDelete(expense.id)} className="text-xs font-medium text-gray-500">
+												Delete
+											</button>
+										</td>
+									)}
 								</tr>
 							))}
 						</tbody>

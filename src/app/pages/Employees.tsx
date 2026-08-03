@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button, Card, EmptyState, Field, formatMoney, Input, Modal, Select } from '../components/ui';
 import { api, ApiError } from '../lib/api';
-import { useAuth } from '../lib/auth-context';
+import { useAuth, useIsManager } from '../lib/auth-context';
 import type { Employee } from '../lib/types';
 
 type FormState = {
@@ -38,6 +38,7 @@ const emptyLoginForm: LoginFormState = { email: '', password: '', role: 'employe
 export function Employees() {
 	const { user } = useAuth();
 	const isAdmin = user?.role === 'admin';
+	const isManager = useIsManager();
 
 	const [employees, setEmployees] = useState<Employee[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -122,8 +123,12 @@ export function Employees() {
 
 	async function handleDelete(id: string) {
 		if (!confirm('Delete this employee? This cannot be undone.')) return;
-		await api.delete(`/employees/${id}`);
-		load();
+		try {
+			await api.delete(`/employees/${id}`);
+			load();
+		} catch (err) {
+			alert(err instanceof ApiError ? err.message : 'Failed to delete employee');
+		}
 	}
 
 	function openLoginModal(employee: Employee) {
@@ -152,7 +157,7 @@ export function Employees() {
 		<div className="space-y-6">
 			<div className="flex items-center justify-between">
 				<h1 className="text-2xl font-bold text-gray-900">Employees</h1>
-				<Button onClick={openCreate}>New employee</Button>
+				{isManager && <Button onClick={openCreate}>New employee</Button>}
 			</div>
 
 			<Card className="p-0">
@@ -171,7 +176,7 @@ export function Employees() {
 								<th className="px-5 py-3 font-medium">Cadence</th>
 								<th className="px-5 py-3 font-medium">Login</th>
 								<th className="px-5 py-3 font-medium">Status</th>
-								<th className="px-5 py-3" />
+								{isManager && <th className="px-5 py-3" />}
 							</tr>
 						</thead>
 						<tbody>
@@ -207,14 +212,16 @@ export function Employees() {
 									<td className="px-5 py-3">
 										<Badge status={employee.status} />
 									</td>
-									<td className="px-5 py-3 text-right">
-										<button onClick={() => openEdit(employee)} className="mr-3 text-xs font-medium text-accent">
-											Edit
-										</button>
-										<button onClick={() => handleDelete(employee.id)} className="text-xs font-medium text-red-600">
-											Delete
-										</button>
-									</td>
+									{isManager && (
+										<td className="px-5 py-3 text-right">
+											<button onClick={() => openEdit(employee)} className="mr-3 text-xs font-medium text-accent">
+												Edit
+											</button>
+											<button onClick={() => handleDelete(employee.id)} className="text-xs font-medium text-red-600">
+												Delete
+											</button>
+										</td>
+									)}
 								</tr>
 							))}
 						</tbody>
