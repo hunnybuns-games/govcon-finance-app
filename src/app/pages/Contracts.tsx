@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button, Card, EmptyState, Field, formatMoney, Input, Modal, Select } from '../components/ui';
 import { api, ApiError } from '../lib/api';
+import { useIsManager } from '../lib/auth-context';
 import type { Contract } from '../lib/types';
 
 const CONTRACT_TYPE_LABELS: Record<Contract['contractType'], string> = {
@@ -37,6 +38,7 @@ const emptyForm: FormState = {
 };
 
 export function Contracts() {
+	const isManager = useIsManager();
 	const [contracts, setContracts] = useState<Contract[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [editing, setEditing] = useState<Contract | null>(null);
@@ -113,15 +115,19 @@ export function Contracts() {
 
 	async function handleDelete(id: string) {
 		if (!confirm('Delete this contract? This cannot be undone.')) return;
-		await api.delete(`/contracts/${id}`);
-		load();
+		try {
+			await api.delete(`/contracts/${id}`);
+			load();
+		} catch (err) {
+			alert(err instanceof ApiError ? err.message : 'Failed to delete contract');
+		}
 	}
 
 	return (
 		<div className="space-y-6">
 			<div className="flex items-center justify-between">
 				<h1 className="text-2xl font-bold text-gray-900">Contracts</h1>
-				<Button onClick={openCreate}>New contract</Button>
+				{isManager && <Button onClick={openCreate}>New contract</Button>}
 			</div>
 
 			<Card className="p-0">
@@ -139,7 +145,7 @@ export function Contracts() {
 								<th className="px-5 py-3 font-medium">Status</th>
 								<th className="px-5 py-3 font-medium">Total value</th>
 								<th className="px-5 py-3 font-medium">Period</th>
-								<th className="px-5 py-3" />
+								{isManager && <th className="px-5 py-3" />}
 							</tr>
 						</thead>
 						<tbody>
@@ -158,14 +164,16 @@ export function Contracts() {
 									<td className="px-5 py-3 text-gray-500">
 										{contract.startDate ?? '—'} → {contract.endDate ?? '—'}
 									</td>
-									<td className="px-5 py-3 text-right">
-										<button onClick={() => openEdit(contract)} className="mr-3 text-xs font-medium text-accent">
-											Edit
-										</button>
-										<button onClick={() => handleDelete(contract.id)} className="text-xs font-medium text-red-600">
-											Delete
-										</button>
-									</td>
+									{isManager && (
+										<td className="px-5 py-3 text-right">
+											<button onClick={() => openEdit(contract)} className="mr-3 text-xs font-medium text-accent">
+												Edit
+											</button>
+											<button onClick={() => handleDelete(contract.id)} className="text-xs font-medium text-red-600">
+												Delete
+											</button>
+										</td>
+									)}
 								</tr>
 							))}
 						</tbody>

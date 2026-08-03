@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { generateId } from '../lib/auth';
+import { requireManager } from '../lib/authz';
 import type { AppEnv } from '../types';
 
 const app = new Hono<AppEnv>();
@@ -40,7 +41,7 @@ app.get('/', async (c) => {
 	return c.json(results.map(serialize));
 });
 
-app.post('/', async (c) => {
+app.post('/', requireManager, async (c) => {
 	const parsed = rateSchema.safeParse(await c.req.json().catch(() => null));
 	if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400);
 	const d = parsed.data;
@@ -56,7 +57,7 @@ app.post('/', async (c) => {
 	return c.json(serialize(row!), 201);
 });
 
-app.delete('/:id', async (c) => {
+app.delete('/:id', requireManager, async (c) => {
 	await c.env.DB.prepare('DELETE FROM indirect_rate_pools WHERE id = ?').bind(c.req.param('id')).run();
 	return c.json({ ok: true });
 });

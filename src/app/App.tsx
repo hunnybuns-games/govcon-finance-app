@@ -17,6 +17,12 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 	return <>{children}</>;
 }
 
+function Home() {
+	const { user } = useAuth();
+	if (user?.role === 'employee') return <Navigate to="/timesheets" replace />;
+	return <Dashboard />;
+}
+
 function AppRoutes() {
 	return (
 		<Routes>
@@ -29,7 +35,7 @@ function AppRoutes() {
 					</RequireAuth>
 				}
 			>
-				<Route index element={<Dashboard />} />
+				<Route index element={<Home />} />
 				<Route path="contracts" element={<Contracts />} />
 				<Route path="employees" element={<Employees />} />
 				<Route path="timesheets" element={<Timesheets />} />

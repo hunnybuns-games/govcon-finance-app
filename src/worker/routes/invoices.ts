@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { generateId } from '../lib/auth';
+import { requireManager } from '../lib/authz';
 import { toDollars } from '../lib/money';
 import type { AppEnv } from '../types';
 
@@ -96,7 +97,7 @@ const generateSchema = z.object({
 	periodEnd: z.string().min(1),
 });
 
-app.post('/generate', async (c) => {
+app.post('/generate', requireManager, async (c) => {
 	const parsed = generateSchema.safeParse(await c.req.json().catch(() => null));
 	if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400);
 	const { contractId, periodStart, periodEnd } = parsed.data;
@@ -240,7 +241,7 @@ const statusSchema = z.object({
 	status: z.enum(['draft', 'sent', 'paid', 'overdue']),
 });
 
-app.patch('/:id/status', async (c) => {
+app.patch('/:id/status', requireManager, async (c) => {
 	const parsed = statusSchema.safeParse(await c.req.json().catch(() => null));
 	if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400);
 

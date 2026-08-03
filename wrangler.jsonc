@@ -14,7 +14,17 @@
       "database_name": "govcon-finance-db",
       // Placeholder — run `npx wrangler d1 create govcon-finance-db`
       // and paste the returned database_id here before deploying.
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+      "database_id": "ade32f6e-a8f0-4088-a5b9-50ead885e5c5"
     }
-  ]
+  ],
+  // Hourly check for employees who haven't logged hours yet today (see src/worker/lib/reminders.ts).
+  "triggers": {
+    "crons": ["0 * * * *"]
+  },
+  "vars": {
+    // Dev-only VAPID keypair, safe to keep in source (see README "Push notifications").
+    // Production should generate its own pair and set VAPID_PRIVATE_KEY_JWK as a `wrangler secret`.
+    "VAPID_PUBLIC_KEY": "BLPYdg2ZugjnHT_wj0_QCwol3lUNuaxAJBntg4vAjrBDw2kF7dY_uT_HQeHQpiS-_VpGVzF533QePBvURZx1nek",
+    "VAPID_SUBJECT": "mailto:admin@govconbuilders.com"
+  }
 }

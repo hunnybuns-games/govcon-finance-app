@@ -2,7 +2,10 @@ export type User = {
 	id: string;
 	email: string;
 	name: string;
-	role: string;
+	role: 'admin' | 'manager' | 'employee';
+	employeeId: string | null;
+	reminderEnabled: boolean;
+	reminderHourUtc: number | null;
 };
 
 export type Contract = {
@@ -32,6 +35,7 @@ export type Employee = {
 	annualSalary: number | null;
 	hourlyRate: number | null;
 	standardHoursPerWeek: number;
+	payPeriod: 'weekly' | 'biweekly';
 	status: 'active' | 'inactive';
 	hireDate: string | null;
 	createdAt: string;
@@ -53,13 +57,25 @@ export type TimesheetEntry = {
 export type Timesheet = {
 	id: string;
 	employeeId: string;
-	weekStartDate: string;
+	periodStartDate: string;
+	periodDays: 7 | 14;
 	status: 'draft' | 'submitted' | 'approved' | 'rejected';
 	submittedAt: string | null;
 	approvedAt: string | null;
 	approvedBy: string | null;
 	createdAt: string;
 	entries?: TimesheetEntry[];
+};
+
+export type TeamStatusRow = {
+	employeeId: string;
+	employeeName: string;
+	payPeriod: 'weekly' | 'biweekly';
+	timesheetId: string | null;
+	periodStartDate: string | null;
+	periodDays: number | null;
+	status: 'draft' | 'submitted' | 'approved' | 'rejected' | null;
+	totalHours: number;
 };
 
 export type Expense = {
